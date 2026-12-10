@@ -383,12 +383,7 @@ describe("catalog reuse across run lifetimes", () => {
       }).schema as AnyAgentTool["parameters"];
       try {
         expect(surface.compactTools([tool]).catalog.catalogReused).toBe(index === 2);
-        prompts.push(
-          buildCodeModeCatalogPrompt(
-            { config, catalogRef: surface.toolSearchCatalogRef },
-            surface.toolSearchCatalogRef!.current!.entries,
-          ),
-        );
+        prompts.push(JSON.stringify(surface.toolSearchCatalogRef!.current!.entries));
       } finally {
         surface.cleanup();
       }

@@ -115,7 +115,7 @@ describe("Code Mode guest execution", () => {
     const catalogPrompt = buildCodeModeCatalogPrompt(ctx, catalogRef.current?.entries ?? []);
     for (const name of value.names) {
       expect(name.startsWith("__openclaw")).toBe(false);
-      expect(catalogPrompt).toContain(`- ${name} `);
+      expect(catalogPrompt.split("\n").map((line) => line.split(" ")[1])).toContain(name);
     }
     expect(details).toMatchObject({ value: { encoding: "still works" } });
     expect(value.results).toEqual(

@@ -517,7 +517,7 @@ describe("prepareEmbeddedAttemptClientTools", () => {
     });
     const initialPrompt = buildCodeModeCatalogPrompt(context, catalogRef.current?.entries ?? []);
     const initialDescription = compacted.tools.find((tool) => tool.name === "exec")?.description;
-    expect(initialPrompt).toContain("- llm_task { secret: string } -> { receipt: string }");
+    expect(initialPrompt).toContain("- llm_task\n");
     expect(initialPrompt).toContain("skills.read(name)");
 
     const prepared = prepare({
@@ -541,10 +541,8 @@ describe("prepareEmbeddedAttemptClientTools", () => {
     const providerExec = prepared.allCustomTools.find((tool) => tool.name === "exec");
     expect(providerExec?.description).toBe(initialDescription);
     const providerPrompt = buildCodeModeCatalogPrompt(context, catalogRef.current?.entries ?? []);
-    expect(providerPrompt).toContain("- llm_task unknown -> ?");
-    expect(providerPrompt).toContain(
-      `- ${trustedBinding?.callableName} { secret: string } -> { receipt: string }`,
-    );
+    expect(providerPrompt).toContain("- llm_task\n");
+    expect(providerPrompt).toContain(`- ${trustedBinding?.callableName}\n`);
     expect(providerPrompt).toContain("skills.read(name)");
 
     const guestResult = await runUntilCompleted({
@@ -569,8 +567,7 @@ describe("prepareEmbeddedAttemptClientTools", () => {
       codeModeControlsEnabled: true,
     }).apply({ toolsAllow: ["llm-task"] });
     const restrictedPrompt = buildCodeModeCatalogPrompt(context, catalogRef.current?.entries ?? []);
-    expect(restrictedPrompt).toContain("- llm_task { secret: string } -> { receipt: string }");
-    expect(restrictedPrompt).not.toContain("- llm_task unknown -> ?");
+    expect(restrictedPrompt).toContain("- llm_task\n");
     expect(restrictedPrompt).not.toContain(trustedBinding?.callableName);
     expect(restrictedPrompt).not.toContain("skills.read(");
     expect(restrictedPrompt).not.toContain("skills.search(");

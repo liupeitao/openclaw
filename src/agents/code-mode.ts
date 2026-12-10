@@ -41,7 +41,6 @@ import { captureAgentPluginRuntimeRefresh } from "./plugin-runtime-refresh.js";
 import type { AgentToolUpdateCallback } from "./runtime/index.js";
 import { executionTitleSchema } from "./schema/typebox.js";
 import { isCoreCodingSurfaceToolName } from "./tool-catalog.js";
-import { describeRequiredHumanActionTool } from "./tool-description-presets.js";
 import { resolveToolResultBudget } from "./tool-result-limits.js";
 import { applyToolCatalogCompaction, isDirectVisibleCatalogTool } from "./tool-search-catalog.js";
 import { getToolSearchCatalogDescriptors } from "./tool-search-prepared-catalog.js";
@@ -104,8 +103,7 @@ const CODE_MODE_WAIT_PARAMETERS = Type.Object({
 
 const CODE_MODE_CATALOG_INDEX_HEADING = [
   "Enabled async tool globals (descriptions are intentionally deferred):",
-  "Each line is `callableName input -> output`; `-> ?` means unknown output.",
-  "If an input hint leaves needed arguments unclear (`...` or `unknown`), read `await callableName.describe()` for the full description and schema before calling.",
+  "Each line is `callableName input -> output`; `-> ?` means unknown output. A bare name or unclear hint (`...`, `unknown`): read `await callableName.describe()` before calling.",
 ].join("\n");
 
 function codeModeCatalogIndexFooter(included: number, total: number): string {
@@ -143,7 +141,10 @@ function formatCodeModeCatalogIndex(
     .toSorted((a, b) => priority(a) - priority(b) || a.callableName.localeCompare(b.callableName))
     .map((entry) => ({
       id: entry.id,
-      line: `- ${entry.callableName} ${entry.input ?? "unknown"} -> ${entry.output ?? "?"}`,
+      line:
+        priority(entry) === 0
+          ? `- ${entry.callableName} ${entry.input ?? "unknown"} -> ${entry.output ?? "?"}`
+          : `- ${entry.callableName}`,
       pinned: priority(entry) === 0,
     }));
   const lines = rows.map((row) => row.line);
@@ -246,10 +247,6 @@ export function buildCodeModeCatalogPrompt(
   const editGuidance = editTools.length
     ? ` Prefer ${editTools.map((entry) => `\`${entry.callableName}\``).join(" or ")} for file changes instead of shell/Python rewriting with nested escaping.`
     : "";
-  const askUserTool = bindings.find((entry) => entry.id === "openclaw:core:ask_user");
-  const humanActionGuidance = askUserTool
-    ? describeRequiredHumanActionTool(askUserTool.callableName)
-    : "";
   const prompt = [
     [
       shellGuidance,
@@ -263,7 +260,6 @@ export function buildCodeModeCatalogPrompt(
       .join("")
       .trim(),
     namespacePrompt,
-    humanActionGuidance,
     catalogIndex,
   ]
     .filter(Boolean)

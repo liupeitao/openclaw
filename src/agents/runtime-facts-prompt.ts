@@ -126,6 +126,7 @@ export async function buildRuntimeFactsContext(
       userMessage: params.userMessage,
       configuredTimezone: params.cfg.agents?.defaults?.userTimezone,
       sessionStatusAvailable: params.capabilityToolNames.has("session_status"),
+      turnStamped: true,
     }),
   });
   return facts;

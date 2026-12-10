@@ -81,15 +81,18 @@ export function buildTemporalContextText(params: {
   configuredTimezone?: string;
   sessionStatusAvailable: boolean;
   userMessage?: PersistedUserTurnMessage;
+  turnStamped?: boolean;
 }): string {
   const arrival = readSenderArrival(params.userMessage);
   const userTimezone = arrival?.timezone ?? resolveUserTimezone(params.configuredTimezone);
   const clock = arrival ? "live session clock" : "exact current time";
   return [
     TEMPORAL_CONTEXT_HEADING,
-    `Current date: ${formatDateStamp(arrival?.timestamp ?? Date.now(), userTimezone)}`,
+    ...(params.turnStamped
+      ? []
+      : [`Current date: ${formatDateStamp(arrival?.timestamp ?? Date.now(), userTimezone)}`]),
     `Time zone: ${userTimezone}`,
-    ...(arrival
+    ...(arrival && !params.turnStamped
       ? ["This is the sender's date at message arrival. Interpret relative dates from this day."]
       : []),
     ...(params.sessionStatusAvailable ? [`For the ${clock}, use \`session_status\`.`] : []),

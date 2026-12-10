@@ -40,31 +40,32 @@ async function expectContext(
 }
 afterEach(() => vi.restoreAllMocks());
 
-it.each([false, true])("refreshes date and timezone; session_status=%s", async (status) => {
-  const clock = vi.spyOn(Date, "now");
-  const cfg = { agents: { defaults: { userTimezone: "America/Los_Angeles" } } };
-  const input = {
-    ...params,
-    cfg,
-    executionHost: false,
-    capabilityToolNames: new Set(status ? ["session_status"] : []),
-  };
-  for (const [time, zone, date] of [
-    ["2026-09-01T06:59:59Z", "America/Los_Angeles", "2026-08-31"],
-    ["2026-09-01T07:00:00Z", "America/Los_Angeles", "2026-09-01"],
-    ["2026-09-01T07:00:00Z", "Pacific/Honolulu", "2026-08-31"],
-  ] as const) {
-    clock.mockReturnValue(Date.parse(time));
-    cfg.agents.defaults.userTimezone = zone;
-    const facts = await buildRuntimeFactsContext(input);
-    expect(facts).toEqual([
-      fact(
-        expect.stringContaining(`## Temporal Context\nCurrent date: ${date}\nTime zone: ${zone}`),
-      ),
-    ]);
-    expect(facts[0]?.text.includes("`session_status`")).toBe(status);
-  }
-});
+it.each([false, true])(
+  "refreshes timezone and leaves the date to the turn stamp; session_status=%s",
+  async (status) => {
+    const clock = vi.spyOn(Date, "now");
+    const cfg = { agents: { defaults: { userTimezone: "America/Los_Angeles" } } };
+    const input = {
+      ...params,
+      cfg,
+      executionHost: false,
+      capabilityToolNames: new Set(status ? ["session_status"] : []),
+    };
+    for (const [time, zone] of [
+      ["2026-09-01T06:59:59Z", "America/Los_Angeles"],
+      ["2026-09-01T07:00:00Z", "Pacific/Honolulu"],
+    ] as const) {
+      clock.mockReturnValue(Date.parse(time));
+      cfg.agents.defaults.userTimezone = zone;
+      const facts = await buildRuntimeFactsContext(input);
+      expect(facts).toEqual([
+        fact(expect.stringContaining(`## Temporal Context\nTime zone: ${zone}`)),
+      ]);
+      expect(facts[0]?.text).not.toContain("Current date:");
+      expect(facts[0]?.text.includes("`session_status`")).toBe(status);
+    }
+  },
+);
 it("scopes, sorts and refreshes executable hints", () =>
   withMockedPlatform("win32", async () => {
     const main = { allowlist: [{ pattern: "C:\\Tools\\z.exe", argPattern: "--version" }] };
